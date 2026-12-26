@@ -16,6 +16,8 @@ const NEW_KEY_URL = 'https://github.com/settings/personal-access-tokens/new?' + 
   expires_in: '366',
   contents: 'write',
 });
+// Things done that were never on the list go under this heading in items.txt.
+const PAST = 'Reverse bucket list';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
   'August', 'September', 'October', 'November', 'December'];
 
@@ -29,11 +31,11 @@ let key = readKey();
 /* ---------- the file format ---------- */
 
 function parseItem(raw) {
-  const item = { raw, name: raw.trim(), tag: '', plan: '', done: '', note: '' };
+  const item = { raw, name: raw.trim(), tag: '', plan: '', done: '', until: '', note: '' };
   let m = item.name.match(/^(.*?)\s+::\s+(.*)$/);
   if (m) { item.name = m[1]; item.note = m[2]; }
-  m = item.name.match(/^(.*?)\s*--\s*(\d{4}(?:-\d{2}){0,2})$/);
-  if (m) { item.name = m[1]; item.done = m[2]; }
+  m = item.name.match(/^(.*?)\s*--\s*(\d{4}(?:-\d{2}){0,2})(?:\s+to\s+(\d{4}(?:-\d{2}){0,2}))?$/);
+  if (m) { item.name = m[1]; item.done = m[2]; item.until = m[3] || ''; }
   while ((m = item.name.match(/^(.*\S)\s+(?:#(\S+)|@(\d{4}(?:-\d{2})?))$/))) {
     item.name = m[1];
     if (m[2]) item.tag = m[2].replace(/-/g, ' ');
@@ -46,7 +48,7 @@ function writeItem(item) {
   let s = clean(item.name);
   if (item.plan) s += `  @${item.plan}`;
   if (clean(item.tag)) s += `  #${clean(item.tag).replace(/\s+/g, '-')}`;
-  if (item.done) s += `  -- ${item.done}`;
+  if (item.done) s += `  -- ${item.done}${item.until ? ` to ${item.until}` : ''}`;
   if (item.note && item.note.trim()) s += `  :: ${item.note.trim().replace(/\s+/g, ' ')}`;
   return s;
 }
@@ -80,6 +82,18 @@ const pad = (n) => String(n).padStart(2, '0');
 function sayDate(iso) {
   const [y, m, d] = iso.split('-').map(Number);
   return [d, m && MONTHS[m - 1], y].filter(Boolean).join(' ');
+}
+
+// "August to September 2022", "August 2025 to August 2026", "3 to 9 May 2026"
+function sayRange(from, until) {
+  if (!until || until === from) return sayDate(from);
+  const a = from.split('-');
+  const b = until.split('-');
+  let start = sayDate(from);
+  if (a.length === b.length && a.length > 1 && a[0] === b[0]) {
+    start = a.length === 3 && a[1] === b[1] ? String(Number(a[2])) : start.replace(` ${a[0]}`, '');
+  }
+  return `${start} to ${sayDate(until)}`;
 }
 
 function monthsAway(plan) {
@@ -116,7 +130,7 @@ function draw() {
 
   $('#buckets').innerHTML = buckets.map((b, n) => {
     const items = b.items.filter((i) => !i.done && shown(i));
-    if (!items.length && (filter || !key)) return '';
+    if (!items.length && (filter || !key || b.name === PAST)) return '';
     return `<section class="band depth-${Math.min(n, 2)}"><div class="wrap">
       <header><h2>${esc(b.name)}</h2>${key && b.raw
         ? `<button type="button" class="link" data-bucket="${esc(b.raw)}">Rename<span class="sr"> ${esc(b.name)}</span></button>` : ''}</header>
@@ -125,10 +139,11 @@ function draw() {
   }).join('');
 
   const done = all.filter((i) => i.done && shown(i)).sort((a, b) => b.done.localeCompare(a.done));
-  $('#done').hidden = !done.length;
-  $('#done ul').innerHTML = done.map((i) => `<li>
-    ${box(i)}<div><time datetime="${esc(i.done)}">${esc(sayDate(i.done))}</time>
-    <span class="name">${esc(i.name)}</span>${i.note ? `<p>${esc(i.note)}</p>` : ''}</div>${editButton(i)}</li>`).join('');
+  $('#done').hidden = !done.length && !key;
+  $('#jump').hidden = !done.length;
+  const years = [...new Set(done.map((i) => i.done.slice(0, 4)))];
+  $('#years').innerHTML = years.map((y) => `<section class="year"><h3>${esc(y)}</h3>
+    <ul>${done.filter((i) => i.done.startsWith(y)).map(doneRow).join('')}</ul></section>`).join('');
 
   $('#unlock').hidden = !!key;
   $('#lock').hidden = !key;
@@ -143,6 +158,11 @@ function box(i) {
 
 function editButton(i) {
   return key ? `<button type="button" class="link" data-edit="${esc(i.raw)}">Edit<span class="sr"> ${esc(i.name)}</span></button>` : '';
+}
+
+function doneRow(i) {
+  return `<li>${box(i)}<div><span class="name">${esc(i.name)}</span>
+    <span class="when">${esc(sayRange(i.done, i.until))}</span>${i.note ? `<p>${esc(i.note)}</p>` : ''}</div>${editButton(i)}</li>`;
 }
 
 function itemRow(i) {
@@ -301,21 +321,21 @@ function ask(title, body, buttons, onSubmit) {
 const option = (value, label, chosen) =>
   `<option value="${esc(value)}"${String(value) === String(chosen) ? ' selected' : ''}>${esc(label)}</option>`;
 
-function dateFields(iso, { from, to, day }) {
+function dateFields(iso, { from, to, day, id = '' }) {
   const [y = '', m = '', d = ''] = iso.split('-');
   const years = [];
   for (let n = from; n <= to; n++) years.push(n);
   if (y && !years.includes(Number(y))) years.push(Number(y));
   return `<div class="date">
-    ${day ? `<label for="f-day">Day<select id="f-day" name="day">${option('', 'Not sure', d)}${Array.from({ length: 31 }, (_, n) => option(pad(n + 1), n + 1, d)).join('')}</select></label>` : ''}
-    <label for="f-month">Month<select id="f-month" name="month">${option('', day ? 'Not sure' : 'Any', m)}${MONTHS.map((n, k) => option(pad(k + 1), n, m)).join('')}</select></label>
-    <label for="f-year">Year<select id="f-year" name="year">${day ? '' : option('', 'No date', y)}${years.map((n) => option(n, n, y)).join('')}</select></label></div>`;
+    ${day ? `<label for="f-${id}day">Day<select id="f-${id}day" name="${id}day">${option('', '–', d)}${Array.from({ length: 31 }, (_, n) => option(pad(n + 1), n + 1, d)).join('')}</select></label>` : ''}
+    <label for="f-${id}month">Month<select id="f-${id}month" name="${id}month">${option('', day ? 'Not sure' : 'Any', m)}${MONTHS.map((n, k) => option(pad(k + 1), n, m)).join('')}</select></label>
+    <label for="f-${id}year">Year<select id="f-${id}year" name="${id}year">${day ? '' : option('', 'No date', y)}${years.map((n) => option(n, n, y)).join('')}</select></label></div>`;
 }
 
-function readDate(data) {
-  const y = data.get('year');
-  const m = data.get('month');
-  const d = data.get('day');
+function readDate(data, id = '') {
+  const y = data.get(`${id}year`);
+  const m = data.get(`${id}month`);
+  const d = data.get(`${id}day`);
   if (!y) return '';
   if (!m) return y;
   if (!d) return `${y}-${m}`;
@@ -323,24 +343,74 @@ function readDate(data) {
   return Number(d) > last ? null : `${y}-${m}-${d}`;
 }
 
+function localToday() {
+  const now = new Date();
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+// The "when did you do it" part of a dialog, with an optional end date.
+function whenFields(from, until) {
+  const years = { from: 2000, to: new Date().getFullYear(), day: true };
+  return `<fieldset><legend>When did you do it?</legend>${dateFields(from, years)}</fieldset>
+    <label class="check" for="f-long"><input id="f-long" name="long" type="checkbox"${until ? ' checked' : ''}>It went on for a while</label>
+    <fieldset id="f-end"${until ? '' : ' hidden'}><legend>Until</legend>${dateFields(until || from, { ...years, id: 'end-' })}</fieldset>`;
+}
+
+function wireWhen(form) {
+  form.elements.long.onchange = (e) => { form.querySelector('#f-end').hidden = !e.target.checked; };
+}
+
+function readWhen(data) {
+  const done = readDate(data);
+  const until = data.get('long') ? readDate(data, 'end-') : '';
+  const today = localToday();
+  if (done === null || until === null) return { problem: 'That month doesn’t have that many days.' };
+  if (done > today || until > today) return { problem: 'That date hasn’t happened yet.' };
+  const shared = Math.min(done.length, until.length);
+  if (until && until.slice(0, shared) < done.slice(0, shared)) return { problem: 'The end is before the start.' };
+  return { done, until: until === done ? '' : until };
+}
+
+const noteField = (note) =>
+  `<label for="f-note">A line about it, if you like<input id="f-note" name="note" value="${esc(note)}" autocomplete="off"></label>`;
+
+function tagField(tag) {
+  const tags = [...new Set(parse(lines).flatMap((b) => b.items.map((i) => i.tag)).filter(Boolean))];
+  return `<label for="f-tag">Type<input id="f-tag" name="tag" list="tags" value="${esc(tag)}" autocomplete="off"><datalist id="tags">${tags.map((t) => option(t, t)).join('')}</datalist></label>`;
+}
+
 function tickDialog(raw) {
   const item = parseItem(raw);
-  const now = new Date();
-  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  ask(item.name, `<fieldset><legend>When did you do it?</legend>${dateFields(item.done || today, { from: 2000, to: now.getFullYear(), day: true })}</fieldset>
-    <label for="f-note">A line about it, if you like<input id="f-note" name="note" value="${esc(item.note)}" autocomplete="off"></label>`,
-  [['ok', item.done ? 'Save' : 'Tick it off', 'main'], ...(item.done ? [['undo', 'Not done yet']] : []), ['cancel', 'Cancel']],
-  (data, pressed) => {
-    if (pressed === 'undo') {
-      save(swapLine(raw, { ...item, done: '', note: '' }), `Untick: ${item.name}`, `${item.name} is back on the list.`);
+  const home = parse(lines).find((b) => b.items.some((i) => i.raw === raw));
+  const canUntick = item.done && home && home.name !== PAST;
+  wireWhen(ask(item.name, whenFields(item.done || localToday(), item.until) + noteField(item.note),
+    [['ok', item.done ? 'Save' : 'Tick it off', 'main'], ...(canUntick ? [['undo', 'Not done yet']] : []), ['cancel', 'Cancel']],
+    (data, pressed) => {
+      if (pressed === 'undo') {
+        save(swapLine(raw, { ...item, done: '', until: '', note: '' }), `Untick: ${item.name}`, `${item.name} is back on the list.`);
+        return '';
+      }
+      const { problem, done, until } = readWhen(data);
+      if (problem) return problem;
+      save(swapLine(raw, { ...item, done, until, note: data.get('note') }), `Done: ${item.name}`, `${item.name}, done.`);
       return '';
-    }
-    const done = readDate(data);
-    if (!done) return 'That month doesn’t have that many days.';
-    if (done > today) return 'That date hasn’t happened yet.';
-    save(swapLine(raw, { ...item, done, note: data.get('note') }), `Done: ${item.name}`, `${item.name}, done.`);
+    }));
+}
+
+function addDoneDialog() {
+  wireWhen(ask('Add something you’ve done', `
+    <label for="f-name">What<input id="f-name" name="name" autocomplete="off"></label>
+    ${tagField('')}${whenFields(localToday().slice(0, 4), '')}${noteField('')}`,
+  [['ok', 'Add', 'main'], ['cancel', 'Cancel']],
+  (data) => {
+    const name = clean(data.get('name'));
+    if (!name) return 'Give it a name first.';
+    const { problem, done, until } = readWhen(data);
+    if (problem) return problem;
+    const line = writeItem({ name, tag: data.get('tag'), done, until, note: data.get('note') });
+    save((all) => insert(all, PAST, line), `Add done: ${name}`, `${name} added.`);
     return '';
-  });
+  }));
 }
 
 function editDialog(raw) {
@@ -348,14 +418,13 @@ function editDialog(raw) {
   const buckets = parse(lines);
   const home = raw ? buckets.find((b) => b.items.some((i) => i.raw === raw)) : buckets[0];
   const homeName = home ? home.name : '';
-  const tags = [...new Set(buckets.flatMap((b) => b.items.map((i) => i.tag)).filter(Boolean))];
   const year = new Date().getFullYear();
   const form = ask(raw ? 'Edit' : 'Add something', `
     <label for="f-name">What<input id="f-name" name="name" value="${esc(item.name)}" autocomplete="off"></label>
-    <label for="f-bucket">Time of life<select id="f-bucket" name="bucket">${buckets.map((b) => option(b.name, b.name, homeName)).join('')}${option('+', 'New time of life…')}</select></label>
+    <label for="f-bucket">Time of life<select id="f-bucket" name="bucket">${buckets.filter((b) => b.name !== PAST || homeName === PAST).map((b) => option(b.name, b.name, homeName)).join('')}${option('+', 'New time of life…')}</select></label>
     <label for="f-new" hidden>Name for the new one<input id="f-new" name="fresh" autocomplete="off"></label>
-    <label for="f-tag">Type<input id="f-tag" name="tag" list="tags" value="${esc(item.tag)}" autocomplete="off"><datalist id="tags">${tags.map((t) => option(t, t)).join('')}</datalist></label>
-    <fieldset><legend>Planned for</legend>${dateFields(item.plan, { from: year, to: year + 15 })}</fieldset>`,
+    ${tagField(item.tag)}
+    ${item.done ? '' : `<fieldset><legend>Planned for</legend>${dateFields(item.plan, { from: year, to: year + 15 })}</fieldset>`}`,
   [['ok', raw ? 'Save' : 'Add', 'main'], ...(raw ? [['delete', 'Delete']] : []), ['cancel', 'Cancel']],
   (data, pressed) => {
     if (pressed === 'delete') {
@@ -367,7 +436,7 @@ function editDialog(raw) {
     if (!name) return 'Give it a name first.';
     if (!bucket) return 'Name the new time of life.';
     if (data.get('month') && !data.get('year')) return 'Pick a year to go with that month.';
-    const line = writeItem({ ...item, name, tag: data.get('tag'), plan: readDate(data) });
+    const line = writeItem({ ...item, name, tag: data.get('tag'), plan: item.done ? item.plan : readDate(data) });
     if (!raw) save((all) => insert(all, bucket, line), `Add: ${name}`, `${name} added.`);
     else if (bucket === homeName) save(replaceLine(raw, (all, at) => all.with(at, line)), `Edit: ${name}`, 'Saved.');
     else save(replaceLine(raw, (all, at) => insert(all.toSpliced(at, 1), bucket, line)), `Move: ${name} to ${bucket}`, `${name} moved to ${bucket}.`);
@@ -454,6 +523,7 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.edit) editDialog(b.dataset.edit);
   else if (b.dataset.bucket) bucketDialog(b.dataset.bucket);
   else if (b.id === 'add') editDialog('');
+  else if (b.id === 'add-done') addDoneDialog();
   else if (b.id === 'unlock') unlockDialog();
   else if (b.id === 'lock') { setKey(''); draw(); tell('Locked. This device can only read the list now.'); }
 });

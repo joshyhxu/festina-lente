@@ -43,8 +43,8 @@ h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.1; }
 #filters { display: flex; flex-wrap: wrap; gap: 0 22px; }
 #filters button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 0; min-height: 44px; color: var(--quiet); }
 #filters button[aria-pressed=true] { color: var(--ink); border-color: var(--coral); }
-#add { margin-left: auto; }
-body:not(.owner) #add { display: none; }
+#jump { margin-left: auto; padding-block: 8px; color: var(--ink); text-decoration-color: var(--coral); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+body:not(.owner) :is(#add, #add-done) { display: none; }
 .main, #add { background: var(--sea); color: var(--foam); border: 0; border-radius: 4px; padding: 8px 18px; min-height: 44px; }
 
 /* Buckets: near things are large, far things are smaller and deeper */
@@ -75,10 +75,17 @@ button.box:hover { background: color-mix(in srgb, var(--coral) 45%, transparent)
 
 /* Done and the closing words */
 #done, #end { background: var(--sea); color: var(--foam); --quiet: #b4d3d2; --ink: #fff; }
-#done time { display: block; color: var(--quiet); font-size: 1rem; }
-#done .name { font-size: 1.5rem; line-height: 1.2; }
+#done .wrap { display: block; }
+#done header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+#done h2 { font-size: clamp(2.2rem, 5vw, 3.6rem); }
+#add-done { background: var(--foam); color: #0c3238; border: 0; border-radius: 4px; padding: 8px 18px; min-height: 44px; }
+.year { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 6px 5%; margin-top: clamp(28px, 4vw, 48px); }
+.year h3 { margin: 0; font-size: clamp(1.8rem, 3.4vw, 2.6rem); font-weight: 400; line-height: 1.05; }
+#done li { padding-block: 0 16px; }
+#done .box { margin-top: 6px; }
+#done .name { display: block; font-size: 1.5rem; line-height: 1.2; }
+.when { color: var(--quiet); }
 #done p { font-style: italic; max-width: 40ch; }
-#done li { padding-block: 10px; }
 #end { padding-block: clamp(40px, 7vw, 90px) 32px; }
 #done + #end { border-top: 1px solid #ffffff2e; }
 blockquote { font-size: clamp(1.4rem, 3vw, 2.2rem); line-height: 1.25; font-style: italic; max-width: 24em; text-wrap: balance; }
@@ -93,10 +100,12 @@ dialog h2 { font-size: 1.8rem; line-height: 1.1; margin-bottom: 14px; }
 dialog label { display: block; margin-top: 14px; }
 dialog input, dialog select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 10px; background: var(--surface); border: 1.5px solid var(--quiet); border-radius: 4px; }
 legend { padding: 0; }
+.check { display: flex !important; align-items: center; gap: 10px; min-height: 44px; }
+.check input { width: 20px; min-height: 0; height: 20px; margin: 0; accent-color: var(--coral); }
 fieldset { border: 0; padding: 0; margin: 16px 0 0; }
 .date { display: flex; gap: 10px; }
 .date label { flex: 1; margin-top: 4px; color: var(--quiet); font-size: 1rem; }
-.date label:has(#f-month) { flex: 1.7; }
+.date label:has([id$=month]) { flex: 1.7; }
 .date select { padding-inline: 6px 2px; color: var(--ink); font-size: 1.05rem; }
 dialog ol { padding-left: 1.3em; margin-top: 12px; }
 dialog li { margin-top: 6px; }
@@ -117,12 +126,12 @@ dialog footer .main { background: var(--sea); border-color: var(--sea); }
   .words { display: contents; }
   .words header { position: absolute; top: 22px; left: clamp(18px, 5vw, 56px); right: clamp(18px, 5vw, 56px); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   #next { padding-block: 26px 34px; }
-  .band .wrap { grid-template-columns: minmax(0, 1fr); }
+  .band .wrap, .year { grid-template-columns: minmax(0, 1fr); }
   .band header { display: flex; align-items: baseline; gap: 14px; }
 }
 @media (max-width: 560px) {
   .band ul { grid-template-columns: minmax(0, 1fr); }
   .owner #tools .wrap { flex-direction: column-reverse; align-items: stretch; }
-  #add { margin: 0; }
+  #jump { margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -5,7 +5,9 @@
 #   @2027-01              when it is planned for (or just @2027)
 #   #Travel               what type of thing it is
 #   -- 2027-01-20         when you did it (2027-01 or 2027 is fine too)
+#   -- 2022-08 to 2022-09 for something that went on for a while
 #   :: a line about it    always last
+# Things done that were never on the list go under > Reverse bucket list.
 # Blank lines and lines starting with # are ignored.
 
 > 2027
@@ -69,3 +71,16 @@ Las Vegas  #Travel
 Sydney Opera House  #Travel
 Petra  #Travel
 Balloon ride over Cappadocia  #Travel
+
+> Reverse bucket list
+Learn how to drive  #Skills  -- 2026-10
+Surf  #Experiences  -- 2026-07
+First conference presentation  #Career  -- 2026-06  :: British Cardiovascular Society
+First half marathon  #Experiences  -- 2026-06
+Graduation  #Career  -- 2025-10-09
+Doctor in the UK  #Career  -- 2025-08 to 2026-08
+First time in the US  #Travel  -- 2024-04-17  :: Boston
+Watch an Arsenal game  #Experiences  -- 2023-03-01  :: Against Everton
+Interrail  #Travel  -- 2022-08 to 2022-09
+Bungee jump  #Experiences  -- 2022-06
+Deliver my first lecture  #Career  -- 2021-01  :: On diabetes
