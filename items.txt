@@ -10,8 +10,9 @@
 
 > 2027
 Japan  @2027-01  #Travel
+China  @2027-03  #Travel
 Start a Substack  #Skills
-HSK3 Mandarin  #Skills
+Read my way around China  #Skills
 
 > Next few years
 Edinburgh Fringe  #UK
@@ -27,7 +28,7 @@ Climb the O2  #UK
 Eden Project  #UK
 Learn how to use R  #Skills
 Learn to dance  #Skills
-Build a website  #Skills
+Build a website  #Skills  -- 2026-12-26
 Learn barista skills  #Skills
 Present at ESC  #Career
 Present at ACC  #Career
