@@ -32,6 +32,7 @@ button { cursor: pointer; }
 h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.1; }
 .motto { font-style: italic; }
 #next-name { font-size: clamp(3.4rem, 11vw, 8.5rem); line-height: .95; letter-spacing: -.02em; overflow-wrap: anywhere; margin-left: -.04em; }
+#next-name.long { font-size: clamp(2.8rem, 7.6vw, 6rem); overflow-wrap: normal; }
 #next-when { font-size: clamp(1.15rem, 2.2vw, 1.5rem); margin-top: 26px; }
 .emblem { align-self: center; width: 100%; max-height: 580px; }
 .fish path { fill: var(--coral); stroke: var(--sea); stroke-width: 7; paint-order: stroke; stroke-linejoin: round; }
@@ -56,15 +57,16 @@ body:not(.owner) :is(#add, #add-done) { display: none; }
 .band h2 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.05; font-style: italic; }
 .band ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 40px; align-items: start; }
 .band li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 12px; align-items: baseline; padding-block: 5px; }
-.depth-0 ul { grid-template-columns: minmax(0, 1fr); }
-.depth-0 .name { font-size: clamp(1.7rem, 3.6vw, 2.7rem); line-height: 1.15; }
-.depth-1 .name { font-size: 1.3rem; }
+.planned { grid-column: 1 / -1; }
+.planned + li:not(.planned), .planned + li:not(.planned) + li { margin-top: 18px; }
+.planned .name { font-size: clamp(1.7rem, 3.6vw, 2.7rem); line-height: 1.15; }
+.depth-0 li:not(.planned) .name, .depth-1 li:not(.planned) .name { font-size: 1.3rem; }
 small { font-size: .9rem; color: var(--quiet); white-space: nowrap; }
-.depth-0 small { display: block; font-size: 1.05rem; }
+.planned small { display: block; font-size: 1.05rem; }
 .empty { color: var(--quiet); display: block !important; }
 
 .box { flex: none; position: relative; width: 19px; height: 19px; padding: 0; border: 1.5px solid currentColor; border-radius: 3px; background: none; align-self: start; margin-top: 4px; transition: background .2s; }
-.depth-0 .box { width: 26px; height: 26px; margin-top: clamp(4px, .9vw, 12px); }
+.planned .box { width: 26px; height: 26px; margin-top: clamp(4px, .9vw, 12px); }
 button.box::before { content: ''; position: absolute; inset: -13px; }
 button.box:hover { background: color-mix(in srgb, var(--coral) 45%, transparent); }
 .ticked { background: var(--coral); border-color: var(--coral); }
@@ -131,6 +133,7 @@ dialog footer .main { background: var(--sea); border-color: var(--sea); }
 }
 @media (max-width: 560px) {
   .band ul { grid-template-columns: minmax(0, 1fr); }
+  .planned + li:not(.planned) + li { margin-top: 0; }
   .owner #tools .wrap { flex-direction: column-reverse; align-items: stretch; }
   #jump { margin: 0; }
 }
