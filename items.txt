@@ -10,78 +10,85 @@
 # Things done that were never on the list go under > Reverse bucket list.
 # Blank lines and lines starting with # are ignored.
 
-> 2027
-Japan  @2027-01  #Travel
-China  @2027-03  #Travel
-Write regularly on Substack  #Skills  :: Stories that give me awe within medicine
-Read my way around China  #Skills
-
-> Next few years
-Edinburgh Fringe  #UK
+> 26 to 30
+Solo trip around Asia  @2027-01  #Travel  :: Japan, South Korea, China, Taiwan and Singapore
+Write regularly on Substack  @2027  #Skills  :: Stories that give me awe within medicine
+Read my way around China  @2027  #Skills
+Personal training qualification  @2027  #Skills
+Live in a different country  #Travel
+Run a full marathon  #Experiences
+Take a pottery class  #Experiences
+Lake District or Cotswolds with friends  #UK
 Cheddar Gorge  #UK
 Bath's Roman Baths  #UK
 Climb Mount Snowdon  #UK
-Guinness in Dublin  #UK
-See the Giant's Causeway  #UK
 Climb Ben Nevis  #UK
+See the Giant's Causeway  #UK
+Guinness in Dublin  #Travel
 Cheese rolling at Cooper's Hill  #UK
 Bletchley Park  #UK
 Climb the O2  #UK
 Eden Project  #UK
 Learn how to use R  #Skills
+Learn to play Interstellar on the organ  #Skills
 Learn to dance  #Skills
-Build a website  #Skills  -- 2026-12-26
 Learn barista skills  #Skills
 Present at ESC  #Career
 Present at ACC  #Career
 Go zorbing  #Experiences
 Drive a quad bike  #Experiences
-Oktoberfest in Munich  #Travel
-
-> Someday
-Learn to play Interstellar on the organ  #Skills
-Run a clinical trial  #Career
-Scuba diving  #Experiences
 Skydiving  #Experiences
+Scuba diving  #Experiences
+Jet ski  #Experiences
+Oktoberfest in Munich  #Travel
+Thailand  #Travel
+
+> Thirties
+Run a clinical trial  #Career
+Run the World Marathon Majors  #Experiences
 Skiing  #Experiences
-New York for Christmas  #Experiences
-Ride in a hot air balloon  #Experiences
 Fly in a helicopter  #Experiences
 Swim with dolphins  #Experiences
-Jet ski  #Experiences
-Take a cruise  #Experiences
 See an active volcano  #Experiences
-Watch a NASA rocket launch  #Experiences
 Play with elephants  #Experiences
-Christ the Redeemer, Rio de Janeiro  #Travel
-Trek Machu Picchu  #Travel
-Dive the Great Barrier Reef  #Travel
-Safari in Africa  #Travel
-Pyramids of Giza  #Travel
+Iceland  #Travel
 See the Northern Lights  #Travel
-Travel on a yacht  #Travel
-Thailand  #Travel
+Spend a night in an igloo village  #Travel
+New York for Christmas  #Travel
 Yosemite National Park  #Travel
 San Francisco  #Travel
-Spend a night in an igloo village  #Travel
-See the Iguazu Falls  #Travel
-See the Taj Mahal  #Travel
-Easter Island  #Travel
 Las Vegas  #Travel
-Sydney Opera House  #Travel
+Trek Machu Picchu  #Travel
+Christ the Redeemer, Rio de Janeiro  #Travel
+See the Iguazu Falls  #Travel
+Dive the Great Barrier Reef  #Travel
+Safari in Africa  #Travel
 Petra  #Travel
 Balloon ride over Cappadocia  #Travel
 
+> Forties
+Take a cruise  #Experiences
+Travel on a yacht  #Travel
+Watch a NASA rocket launch  #Experiences
+Pyramids of Giza  #Travel
+See the Taj Mahal  #Travel
+Easter Island  #Travel
+Sydney Opera House  #Travel
+
 > Reverse bucket list
-Learn how to drive  #Skills  -- 2026-10
+Build a website  #Skills  -- 2026-12-26
+Learn how to drive  #Skills  -- 2026-10-30  :: Passed first time
+Great North Run  #Experiences  -- 2026-09-13
+Edinburgh Fringe  #UK  -- 2026-08-29
+See Lewis Capaldi live  #Experiences  -- 2026-08
 Surf  #Experiences  -- 2026-07
 First conference presentation  #Career  -- 2026-06  :: British Cardiovascular Society
-First half marathon  #Experiences  -- 2026-06
+First half marathon  #Experiences  -- 2026-05-31  :: Great Manchester Run, in under two hours
 Graduation  #Career  -- 2025-10-09
 Doctor in the UK  #Career  -- 2025-08 to 2026-08
 First day as a doctor  #Career  -- 2025-08
 Watch an Arsenal game  #Experiences  -- 2023-03-01  :: Against Everton
-Interrail  #Travel  -- 2022-08 to 2022-09  :: My first solo trip
+Interrail  #Travel  -- 2022-08 to 2022-09  :: My first solo trip: 16 countries in 35 days
 Bungee jump  #Experiences  -- 2022-06
 Deliver my first lecture  #Career  -- 2021-01  :: On diabetes
 Start medical school  #Career  -- 2019-09

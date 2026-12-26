@@ -29,15 +29,15 @@ The key stays in that browser and is never part of the site. It lasts a year; th
 Open [`items.txt`](items.txt) on GitHub, click the pencil, type, and click **Commit changes**. One item per line:
 
 ```
-> 2027
+> 26 to 30
 Japan  @2027-01  #Travel
 Climb Ben Nevis  #UK  -- 2026-08-15  :: Fog all the way up
 ```
 
 | Write | Meaning |
 |---|---|
-| `> 2027` | a time of life; the items under it belong to it |
-| `@2027-01` or `@2027` | when it's planned. The soonest month is shown at the top of the site |
+| `> 26 to 30` | a time of life; the items under it belong to it |
+| `@2027-01` or `@2027` | when it's planned. Planned things are listed first and larger, and the soonest month opens the site |
 | `#Travel` | what type of thing it is; becomes a filter. Use `-` for a space |
 | `-- 2026-08-15` | when you did it. `2026-08` or `2026` also work, and so does `2022-08 to 2022-09` |
 | `:: a line` | a line about it, always last |

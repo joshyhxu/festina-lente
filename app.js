@@ -122,6 +122,7 @@ function draw() {
   $('#next').hidden = !next;
   if (next) {
     $('#next-name').textContent = next.name;
+    $('#next-name').classList.toggle('long', next.name.length > 12);
     $('#next-when').textContent = `${sayDate(next.plan)}, ${sayAway(monthsAway(next.plan))}`;
   }
 
@@ -129,7 +130,8 @@ function draw() {
     `<button type="button" data-filter="${esc(t)}" aria-pressed="${t === filter}">${esc(t || 'Everything')}</button>`).join('');
 
   $('#buckets').innerHTML = buckets.map((b, n) => {
-    const items = b.items.filter((i) => !i.done && shown(i));
+    const items = b.items.filter((i) => !i.done && shown(i))
+      .sort((x, y) => (planOrder(x) < planOrder(y) ? -1 : planOrder(x) > planOrder(y) ? 1 : 0));
     if (!items.length && (filter || !key || b.name === PAST)) return '';
     return `<section class="band depth-${Math.min(n, 2)}"><div class="wrap">
       <header><h2>${esc(b.name)}</h2>${key && b.raw
@@ -160,6 +162,9 @@ function editButton(i) {
   return key ? `<button type="button" class="link" data-edit="${esc(i.raw)}">Edit<span class="sr"> ${esc(i.name)}</span></button>` : '';
 }
 
+// Soonest first; a plan with only a year comes after that year's months, no plan comes last.
+const planOrder = (i) => (i.plan ? i.plan.padEnd(7, '~') : '~');
+
 function doneRow(i) {
   return `<li>${box(i)}<div><span class="name">${esc(i.name)}</span>
     <span class="when">${esc(sayRange(i.done, i.until))}</span>${i.note ? `<p>${esc(i.note)}</p>` : ''}</div>${editButton(i)}</li>`;
@@ -167,7 +172,7 @@ function doneRow(i) {
 
 function itemRow(i) {
   const small = [i.plan && sayDate(i.plan), i.tag].filter(Boolean).map(esc).join(', ');
-  return `<li>${box(i)}<div><span class="name">${esc(i.name)}</span>${small ? ` <small>${small}</small>` : ''}${i.note ? `<p>${esc(i.note)}</p>` : ''}</div>${editButton(i)}</li>`;
+  return `<li${i.plan ? ' class="planned"' : ''}>${box(i)}<div><span class="name">${esc(i.name)}</span>${small ? ` <small>${small}</small>` : ''}${i.note ? `<p>${esc(i.note)}</p>` : ''}</div>${editButton(i)}</li>`;
 }
 
 /* ---------- reading and saving ---------- */
