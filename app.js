@@ -167,7 +167,7 @@ function doneRow(i) {
 
 function itemRow(i) {
   const small = [i.plan && sayDate(i.plan), i.tag].filter(Boolean).map(esc).join(', ');
-  return `<li>${box(i)}<div><span class="name">${esc(i.name)}</span>${small ? ` <small>${small}</small>` : ''}</div>${editButton(i)}</li>`;
+  return `<li>${box(i)}<div><span class="name">${esc(i.name)}</span>${small ? ` <small>${small}</small>` : ''}${i.note ? `<p>${esc(i.note)}</p>` : ''}</div>${editButton(i)}</li>`;
 }
 
 /* ---------- reading and saving ---------- */
@@ -424,7 +424,8 @@ function editDialog(raw) {
     <label for="f-bucket">Time of life<select id="f-bucket" name="bucket">${buckets.filter((b) => b.name !== PAST || homeName === PAST).map((b) => option(b.name, b.name, homeName)).join('')}${option('+', 'New time of life…')}</select></label>
     <label for="f-new" hidden>Name for the new one<input id="f-new" name="fresh" autocomplete="off"></label>
     ${tagField(item.tag)}
-    ${item.done ? '' : `<fieldset><legend>Planned for</legend>${dateFields(item.plan, { from: year, to: year + 15 })}</fieldset>`}`,
+    ${item.done ? '' : `<fieldset><legend>Planned for</legend>${dateFields(item.plan, { from: year, to: year + 15 })}</fieldset>`}
+    ${noteField(item.note)}`,
   [['ok', raw ? 'Save' : 'Add', 'main'], ...(raw ? [['delete', 'Delete']] : []), ['cancel', 'Cancel']],
   (data, pressed) => {
     if (pressed === 'delete') {
@@ -436,7 +437,7 @@ function editDialog(raw) {
     if (!name) return 'Give it a name first.';
     if (!bucket) return 'Name the new time of life.';
     if (data.get('month') && !data.get('year')) return 'Pick a year to go with that month.';
-    const line = writeItem({ ...item, name, tag: data.get('tag'), plan: item.done ? item.plan : readDate(data) });
+    const line = writeItem({ ...item, name, tag: data.get('tag'), plan: item.done ? item.plan : readDate(data), note: data.get('note') });
     if (!raw) save((all) => insert(all, bucket, line), `Add: ${name}`, `${name} added.`);
     else if (bucket === homeName) save(replaceLine(raw, (all, at) => all.with(at, line)), `Edit: ${name}`, 'Saved.');
     else save(replaceLine(raw, (all, at) => insert(all.toSpliced(at, 1), bucket, line)), `Move: ${name} to ${bucket}`, `${name} moved to ${bucket}.`);
