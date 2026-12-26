@@ -4,6 +4,7 @@
 # Everything else is an item, one per line. After the name you can add:
 #   @2027-01              when it is planned for (or just @2027)
 #   #Travel               what type of thing it is
+#   ^ or ^photo.jpg       one of that year's highlights, with its photo from photos/
 #   -- 2027-01-20         when you did it (2027-01 or 2027 is fine too)
 #   -- 2022-08 to 2022-09 for something that went on for a while
 #   :: a line about it    always last
@@ -77,13 +78,13 @@ Sydney Opera House  #Travel
 
 > Reverse bucket list
 Build a website  #Skills  -- 2026-12-26
-Learn how to drive  #Skills  -- 2026-10-30  :: Passed first time
+Learn how to drive  #Skills  ^  -- 2026-10-30  :: Passed first time
 Great North Run  #Experiences  -- 2026-09-13
-Edinburgh Fringe  #UK  -- 2026-08-29
+Edinburgh Fringe  #UK  ^  -- 2026-08-29
 See Lewis Capaldi live  #Experiences  -- 2026-08
-Surf  #Experiences  -- 2026-07
-First conference presentation  #Career  -- 2026-06  :: British Cardiovascular Society
-First half marathon  #Experiences  -- 2026-05-31  :: Great Manchester Run, in under two hours
+Surf  #Experiences  ^  -- 2026-07
+First conference presentation  #Career  ^  -- 2026-06  :: British Cardiovascular Society
+First half marathon  #Experiences  ^  -- 2026-05-31  :: Great Manchester Run, in under two hours
 Graduation  #Career  -- 2025-10-09
 Doctor in the UK  #Career  -- 2025-08 to 2026-08
 First day as a doctor  #Career  -- 2025-08

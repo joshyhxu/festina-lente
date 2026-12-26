@@ -7,7 +7,8 @@
 
 const REPO = 'joshyhxu/festina-lente';
 const BRANCH = 'main';
-const API = `https://api.github.com/repos/${REPO}/contents/items.txt`;
+const API = `https://api.github.com/repos/${REPO}/contents/`;
+const PHOTO_SIZE = 1600; // longest side, in pixels
 const KEY_NAME = 'festina-lente-key';
 const NEW_KEY_URL = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
   name: 'Festina Lente list',
@@ -27,19 +28,21 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 let lines = [];
 let filter = '';
 let key = readKey();
+const fresh = new Map(); // photos added in this visit, shown before the site has caught up
 
 /* ---------- the file format ---------- */
 
 function parseItem(raw) {
-  const item = { raw, name: raw.trim(), tag: '', plan: '', done: '', until: '', note: '' };
+  const item = { raw, name: raw.trim(), tag: '', plan: '', done: '', until: '', note: '', high: false, photo: '' };
   let m = item.name.match(/^(.*?)\s+::\s+(.*)$/);
   if (m) { item.name = m[1]; item.note = m[2]; }
   m = item.name.match(/^(.*?)\s*--\s*(\d{4}(?:-\d{2}){0,2})(?:\s+to\s+(\d{4}(?:-\d{2}){0,2}))?$/);
   if (m) { item.name = m[1]; item.done = m[2]; item.until = m[3] || ''; }
-  while ((m = item.name.match(/^(.*\S)\s+(?:#(\S+)|@(\d{4}(?:-\d{2})?))$/))) {
+  while ((m = item.name.match(/^(.*\S)\s+(?:#(\S+)|@(\d{4}(?:-\d{2})?)|\^([\w.-]*))$/))) {
     item.name = m[1];
     if (m[2]) item.tag = m[2].replace(/-/g, ' ');
-    else item.plan = m[3];
+    else if (m[3]) item.plan = m[3];
+    else { item.high = true; item.photo = m[4]; }
   }
   return item;
 }
@@ -48,6 +51,7 @@ function writeItem(item) {
   let s = clean(item.name);
   if (item.plan) s += `  @${item.plan}`;
   if (clean(item.tag)) s += `  #${clean(item.tag).replace(/\s+/g, '-')}`;
+  if (item.high) s += `  ^${item.photo}`;
   if (item.done) s += `  -- ${item.done}${item.until ? ` to ${item.until}` : ''}`;
   if (item.note && item.note.trim()) s += `  :: ${item.note.trim().replace(/\s+/g, ' ')}`;
   return s;
@@ -147,8 +151,38 @@ function draw() {
   $('#years').innerHTML = years.map((y) => `<section class="year"><h3>${esc(y)}</h3>
     <ul>${done.filter((i) => i.done.startsWith(y)).map(doneRow).join('')}</ul></section>`).join('');
 
+  drawHighlights(all.filter((i) => i.done && i.high));
+
   $('#unlock').hidden = !!key;
   $('#lock').hidden = !key;
+}
+
+// The highlights page: every done item marked with ^, told in order through each year.
+function drawHighlights(picked) {
+  $('#to-highlights').hidden = !picked.length && !key;
+  const years = [...new Set(picked.map((i) => i.done.slice(0, 4)))].sort().reverse();
+  $('#highlight-years').innerHTML = years.map((y) => `<section class="wrap" aria-label="${esc(y)}"><h2>${esc(y)}</h2>
+    <div class="spread">${picked.filter((i) => i.done.startsWith(y)).sort((a, b) => (a.done < b.done ? -1 : 1)).map(highlight).join('')}</div></section>`).join('')
+    || `<p class="wrap none">${key ? 'Nothing picked yet. Go to the list, tick something you’ve done, and choose “One of the year’s highlights”.' : 'Nothing here yet.'}</p>`;
+}
+
+function highlight(i) {
+  const month = MONTHS[Number(i.done.split('-')[1]) - 1] || i.done.slice(0, 4);
+  const edit = (label) => `<button type="button" class="link" data-tick="${esc(i.raw)}">${label}<span class="sr"> ${esc(i.name)}</span></button>`;
+  const picture = i.photo
+    ? `<img src="${esc(fresh.get(i.photo) || `photos/${i.photo}`)}" alt="${esc(i.name)}" loading="lazy">`
+    : `<div class="blank"><span aria-hidden="true">${esc(month)}</span>${key ? edit('Add your photo') : ''}</div>`;
+  const words = i.note ? `<p>${esc(i.note)}</p>` : key ? '<p class="todo">Your line goes here</p>' : '';
+  return `<figure>${picture}<figcaption><h3>${esc(i.name)}</h3><span class="when">${esc(sayRange(i.done, i.until))}</span>${words}${key ? edit('Edit') : ''}</figcaption></figure>`;
+}
+
+function showView() {
+  const on = location.hash === '#highlights';
+  $('#highlights').hidden = !on;
+  $('#list').hidden = on;
+  document.title = on ? 'Highlights, Festina Lente' : 'Festina Lente';
+  if (location.hash === '#done') $('#done').scrollIntoView();
+  else scrollTo(0, 0);
 }
 
 function box(i) {
@@ -189,8 +223,8 @@ function setKey(value) {
   } catch { /* private browsing: the key lasts until the tab closes */ }
 }
 
-async function github(options = {}) {
-  const url = options.method ? API : `${API}?ref=${BRANCH}`;
+async function github(path, options = {}) {
+  const url = API + path + (options.method ? '' : `?ref=${BRANCH}`);
   const res = await fetch(url, {
     ...options,
     cache: 'no-store',
@@ -207,14 +241,16 @@ async function github(options = {}) {
 }
 
 async function readRemote() {
-  const file = await github();
+  const file = await github('items.txt');
   const bytes = Uint8Array.from(atob(file.content.replace(/\s/g, '')), (c) => c.charCodeAt(0));
   return { sha: file.sha, lines: new TextDecoder().decode(bytes).split(/\r?\n/) };
 }
 
-function encode(text) {
+const encode = (text) => encodeBytes(new TextEncoder().encode(text));
+
+function encodeBytes(bytes) {
   let s = '';
-  new TextEncoder().encode(text).forEach((b) => { s += String.fromCharCode(b); });
+  bytes.forEach((b) => { s += String.fromCharCode(b); });
   return btoa(s);
 }
 
@@ -224,7 +260,7 @@ async function commit(change, message) {
     const remote = await readRemote();
     const updated = change(remote.lines);
     try {
-      await github({
+      await github('items.txt', {
         method: 'PUT',
         body: JSON.stringify({ message, branch: BRANCH, sha: remote.sha, content: encode(updated.join('\n')) }),
       });
@@ -235,18 +271,52 @@ async function commit(change, message) {
   }
 }
 
+// Redraws a photo at a sensible size. Drawing it afresh also leaves behind everything
+// the camera stored with it, including where it was taken.
+async function shrink(file) {
+  const picture = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const scale = Math.min(1, PHOTO_SIZE / Math.max(picture.width, picture.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(picture.width * scale);
+  canvas.height = Math.round(picture.height * scale);
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = '#fff';
+  pen.fillRect(0, 0, canvas.width, canvas.height);
+  pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  return new Promise((done, fail) => {
+    canvas.toBlob((blob) => (blob ? done(blob) : fail(new Error())), 'image/jpeg', 0.85);
+  });
+}
+
+async function uploadPhoto(name, blob) {
+  const content = encodeBytes(new Uint8Array(await blob.arrayBuffer()));
+  await github(`photos/${name}`, { method: 'PUT', body: JSON.stringify({ message: 'Add a photo', branch: BRANCH, content }) });
+}
+
+async function deletePhoto(name) {
+  const { sha } = await github(`photos/${name}`);
+  await github(`photos/${name}`, { method: 'DELETE', body: JSON.stringify({ message: 'Remove a photo', branch: BRANCH, sha }) });
+}
+
 let queue = Promise.resolve();
 
-function save(change, message, said) {
+// before and after are extra steps around the save, used for photos.
+function save(change, message, said, { before: first, after: last } = {}) {
   queue = queue.then(async () => {
     const previous = lines;
     try {
       lines = change(lines);
       draw();
       tell('Saving…');
+      if (first) await first();
       const { before, after } = await commit(change, message);
       lines = after;
       draw();
+      if (last) {
+        try { await last(); } catch { said += ' The old photo is still in the photos folder on GitHub.'; }
+        tell(said);
+        return;
+      }
       tell(said, () => save((now) => {
         if (now.join('\n') !== after.join('\n')) throw new Error('The list has changed since, so that can’t be undone here.');
         return before;
@@ -362,6 +432,7 @@ function whenFields(from, until) {
 }
 
 function wireWhen(form) {
+  form.elements.high.onchange = (e) => { form.querySelector('#f-picture').hidden = !e.target.checked; };
   form.elements.long.onchange = (e) => { form.querySelector('#f-end').hidden = !e.target.checked; };
 }
 
@@ -379,6 +450,32 @@ function readWhen(data) {
 const noteField = (note) =>
   `<label for="f-note">A line about it, if you like<input id="f-note" name="note" value="${esc(note)}" autocomplete="off"></label>`;
 
+function highlightFields(item) {
+  return `<label class="check" for="f-high"><input id="f-high" name="high" type="checkbox"${item.high ? ' checked' : ''}>One of the year’s highlights</label>
+    <div id="f-picture"${item.high ? '' : ' hidden'}>
+      <label for="f-photo">${item.photo ? 'Swap the photo' : 'A photo for it'}<input id="f-photo" name="photo" type="file" accept="image/*"></label>
+      ${item.photo ? '<label class="check" for="f-drop"><input id="f-drop" name="drop" type="checkbox">Remove the photo</label>' : ''}
+      <p class="hint">It’s made smaller, and its location is removed, before it leaves this device.</p></div>`;
+}
+
+// Reads those fields. Returns what to store, and the photo steps to pass to save().
+async function readHighlight(data, item) {
+  const high = !!data.get('high');
+  const file = data.get('photo');
+  const steps = {};
+  let photo = high && !data.get('drop') ? item.photo : '';
+  if (high && file && file.size) {
+    let blob;
+    try { blob = await shrink(file); } catch { return { problem: 'This browser can’t open that photo. Try a JPEG, or add it from your phone.' }; }
+    const slug = item.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'photo';
+    photo = `${slug}-${Date.now().toString(36)}.jpg`;
+    fresh.set(photo, URL.createObjectURL(blob));
+    steps.before = () => uploadPhoto(photo, blob);
+  }
+  if (item.photo && item.photo !== photo) steps.after = () => deletePhoto(item.photo);
+  return { high, photo, steps };
+}
+
 function tagField(tag) {
   const tags = [...new Set(parse(lines).flatMap((b) => b.items.map((i) => i.tag)).filter(Boolean))];
   return `<label for="f-tag">Type<input id="f-tag" name="tag" list="tags" value="${esc(tag)}" autocomplete="off"><datalist id="tags">${tags.map((t) => option(t, t)).join('')}</datalist></label>`;
@@ -388,16 +485,20 @@ function tickDialog(raw) {
   const item = parseItem(raw);
   const home = parse(lines).find((b) => b.items.some((i) => i.raw === raw));
   const canUntick = item.done && home && home.name !== PAST;
-  wireWhen(ask(item.name, whenFields(item.done || localToday(), item.until) + noteField(item.note),
+  wireWhen(ask(item.name, whenFields(item.done || localToday(), item.until) + noteField(item.note) + highlightFields(item),
     [['ok', item.done ? 'Save' : 'Tick it off', 'main'], ...(canUntick ? [['undo', 'Not done yet']] : []), ['cancel', 'Cancel']],
-    (data, pressed) => {
+    async (data, pressed) => {
       if (pressed === 'undo') {
-        save(swapLine(raw, { ...item, done: '', until: '', note: '' }), `Untick: ${item.name}`, `${item.name} is back on the list.`);
+        save(swapLine(raw, { ...item, done: '', until: '', note: '', high: false, photo: '' }), `Untick: ${item.name}`, `${item.name} is back on the list.`,
+          item.photo ? { after: () => deletePhoto(item.photo) } : {});
         return '';
       }
       const { problem, done, until } = readWhen(data);
       if (problem) return problem;
-      save(swapLine(raw, { ...item, done, until, note: data.get('note') }), `Done: ${item.name}`, `${item.name}, done.`);
+      const extra = await readHighlight(data, item);
+      if (extra.problem) return extra.problem;
+      save(swapLine(raw, { ...item, done, until, note: data.get('note'), high: extra.high, photo: extra.photo }),
+        `Done: ${item.name}`, item.done ? 'Saved.' : `${item.name}, done.`, extra.steps);
       return '';
     }));
 }
@@ -405,15 +506,17 @@ function tickDialog(raw) {
 function addDoneDialog() {
   wireWhen(ask('Add something you’ve done', `
     <label for="f-name">What<input id="f-name" name="name" autocomplete="off"></label>
-    ${tagField('')}${whenFields(localToday().slice(0, 4), '')}${noteField('')}`,
+    ${tagField('')}${whenFields(localToday().slice(0, 4), '')}${noteField('')}${highlightFields(parseItem(''))}`,
   [['ok', 'Add', 'main'], ['cancel', 'Cancel']],
-  (data) => {
+  async (data) => {
     const name = clean(data.get('name'));
     if (!name) return 'Give it a name first.';
     const { problem, done, until } = readWhen(data);
     if (problem) return problem;
-    const line = writeItem({ name, tag: data.get('tag'), done, until, note: data.get('note') });
-    save((all) => insert(all, PAST, line), `Add done: ${name}`, `${name} added.`);
+    const { problem: trouble, high, photo, steps } = await readHighlight(data, { ...parseItem(''), name });
+    if (trouble) return trouble;
+    const line = writeItem({ name, tag: data.get('tag'), done, until, note: data.get('note'), high, photo });
+    save((all) => insert(all, PAST, line), `Add done: ${name}`, `${name} added.`, steps);
     return '';
   }));
 }
@@ -534,6 +637,8 @@ document.addEventListener('click', (e) => {
   else if (b.id === 'lock') { setKey(''); draw(); tell('Locked. This device can only read the list now.'); }
 });
 
+addEventListener('hashchange', showView);
+
 async function start() {
   let problem = '';
   if (key) {
@@ -555,4 +660,4 @@ async function start() {
   }
 }
 
-start();
+start().then(showView);

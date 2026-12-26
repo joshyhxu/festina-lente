@@ -16,6 +16,7 @@ After that, on that device you can:
 
 - **tick a box** to say when you did it (a day, a month or just a year) and add a line about it
 - **Edit** an item to rename it, move it to another time of life, or plan a date
+- mark something you've done as **one of the year's highlights** and add a photo, which puts it on the Highlights page
 - **Rename** a time of life, or move it up the page
 - **Add something**, or **Add something you've done** to the reverse bucket list
 - **Undo** the change you just made
@@ -23,6 +24,8 @@ After that, on that device you can:
 Visitors see the same page without any of those buttons. Each change is saved to `items.txt` and reaches visitors within a minute or two.
 
 The key stays in that browser and is never part of the site. It lasts a year; then make a new one. If you lose a device, delete the key at https://github.com/settings/personal-access-tokens
+
+Photos added on the site are made smaller and lose their location and camera details before they leave your device. Photos put straight into the `photos` folder keep them, so add photos from the site. A photo you remove leaves the site, but old versions stay in this repository's public history.
 
 ## Changing it by hand
 
@@ -39,6 +42,7 @@ Climb Ben Nevis  #UK  -- 2026-08-15  :: Fog all the way up
 | `> 26 to 30` | a time of life; the items under it belong to it |
 | `@2027-01` or `@2027` | when it's planned. Planned things are listed first and larger, and the soonest month opens the site |
 | `#Travel` | what type of thing it is; becomes a filter. Use `-` for a space |
+| `^` or `^surf.jpg` | one of that year's highlights, with its photo from the `photos` folder if it has one. Goes before the date |
 | `-- 2026-08-15` | when you did it. `2026-08` or `2026` also work, and so does `2022-08 to 2022-09` |
 | `:: a line` | a line about it, always last |
 | `# ...` at the start of a line | a note to yourself, never shown |
