@@ -85,7 +85,7 @@ button.box:hover { background: color-mix(in srgb, var(--coral) 45%, transparent)
 #done .box { margin-top: 6px; }
 #done .name { display: block; font-size: 1.5rem; line-height: 1.2; }
 .when { color: var(--quiet); }
-#done p { font-style: italic; max-width: 40ch; }
+li p { font-style: italic; max-width: 40ch; }
 #end { padding-block: clamp(40px, 7vw, 90px) 32px; }
 #done + #end { border-top: 1px solid #ffffff2e; }
 blockquote { font-size: clamp(1.4rem, 3vw, 2.2rem); line-height: 1.25; font-style: italic; max-width: 24em; text-wrap: balance; }
