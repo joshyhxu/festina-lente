@@ -1,71 +1,70 @@
-# Festina Lente — the list
+# Festina Lente: the list
 #
-# Lines starting with > are category headings.
-# Everything else is an item, one per line.
-# Finished something? Add  -- YYYY-MM-DD  to the end of its line.
+# Lines starting with > are times of life. Rename them to anything you like.
+# Everything else is an item, one per line. After the name you can add:
+#   @2027-01              when it is planned for (or just @2027)
+#   #Travel               what type of thing it is
+#   -- 2027-01-20         when you did it (2027-01 or 2027 is fine too)
+#   :: a line about it    always last
 # Blank lines and lines starting with # are ignored.
 
-> UK
-Edinburgh Festival
-Cheddar Gorge
-Bath's Roman Baths
-Climb Mount Snowdon
-Guinness in Dublin
-See the Giant's Causeway
-Climb Ben Nevis
-Cheese rolling at Cooper's Hill
-Bletchley Park
-Climb the O2
-Eden Project
+> 2027
+Japan  @2027-01  #Travel
+Start a Substack  #Skills
+HSK3 Mandarin  #Skills
 
-> Skills
-Learn how to use R
-HSK3 Mandarin
-Learn to play Interstellar on the organ
-Learn to dance
-Start a Substack
-Build a website
-Learn barista skills
+> Next few years
+Edinburgh Fringe  #UK
+Cheddar Gorge  #UK
+Bath's Roman Baths  #UK
+Climb Mount Snowdon  #UK
+Guinness in Dublin  #UK
+See the Giant's Causeway  #UK
+Climb Ben Nevis  #UK
+Cheese rolling at Cooper's Hill  #UK
+Bletchley Park  #UK
+Climb the O2  #UK
+Eden Project  #UK
+Learn how to use R  #Skills
+Learn to dance  #Skills
+Build a website  #Skills
+Learn barista skills  #Skills
+Present at ESC  #Career
+Present at ACC  #Career
+Go zorbing  #Experiences
+Drive a quad bike  #Experiences
+Oktoberfest in Munich  #Travel
 
-> Career
-Present at ESC
-Present at ACC
-Run a clinical trial
-
-> Experiences
-Go zorbing
-Scuba diving
-Skydiving
-Skiing
-New York for Christmas
-Ride in a hot air balloon
-Fly in a helicopter
-Swim with dolphins
-Drive a quad bike
-Jet ski
-Take a cruise
-See an active volcano
-Watch a NASA rocket launch
-Play with elephants
-
-> Travel
-Oktoberfest in Munich
-Japan
-Christ the Redeemer, Rio de Janeiro
-Trek Machu Picchu
-Dive the Great Barrier Reef
-Safari in Africa
-Pyramids of Giza
-See the Northern Lights
-Travel on a yacht
-Thailand
-Yosemite National Park
-San Francisco
-Spend a night in an igloo village
-See the Iguazu Falls
-See the Taj Mahal
-Easter Island
-Las Vegas
-Sydney Opera House
-Petra
-Balloon ride over Cappadocia
+> Someday
+Learn to play Interstellar on the organ  #Skills
+Run a clinical trial  #Career
+Scuba diving  #Experiences
+Skydiving  #Experiences
+Skiing  #Experiences
+New York for Christmas  #Experiences
+Ride in a hot air balloon  #Experiences
+Fly in a helicopter  #Experiences
+Swim with dolphins  #Experiences
+Jet ski  #Experiences
+Take a cruise  #Experiences
+See an active volcano  #Experiences
+Watch a NASA rocket launch  #Experiences
+Play with elephants  #Experiences
+Christ the Redeemer, Rio de Janeiro  #Travel
+Trek Machu Picchu  #Travel
+Dive the Great Barrier Reef  #Travel
+Safari in Africa  #Travel
+Pyramids of Giza  #Travel
+See the Northern Lights  #Travel
+Travel on a yacht  #Travel
+Thailand  #Travel
+Yosemite National Park  #Travel
+San Francisco  #Travel
+Spend a night in an igloo village  #Travel
+See the Iguazu Falls  #Travel
+See the Taj Mahal  #Travel
+Easter Island  #Travel
+Las Vegas  #Travel
+Sydney Opera House  #Travel
+Petra  #Travel
+Balloon ride over Cappadocia  #Travel

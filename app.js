@@ -1,0 +1,482 @@
+'use strict';
+
+/* The list lives in items.txt. See README.md for the format.
+   Visitors read it. Josh can change it from this page once his browser holds a
+   GitHub key: every change is then a commit to items.txt. The key is kept in
+   that browser only and is sent to api.github.com and nowhere else. */
+
+const REPO = 'joshyhxu/festina-lente';
+const BRANCH = 'main';
+const API = `https://api.github.com/repos/${REPO}/contents/items.txt`;
+const KEY_NAME = 'festina-lente-key';
+const NEW_KEY_URL = 'https://github.com/settings/personal-access-tokens/new?' + new URLSearchParams({
+  name: 'Festina Lente list',
+  description: 'Lets me tick and edit my list from the website',
+  target_name: 'joshyhxu',
+  expires_in: '366',
+  contents: 'write',
+});
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December'];
+
+const $ = (selector) => document.querySelector(selector);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+let lines = [];
+let filter = '';
+let key = readKey();
+
+/* ---------- the file format ---------- */
+
+function parseItem(raw) {
+  const item = { raw, name: raw.trim(), tag: '', plan: '', done: '', note: '' };
+  let m = item.name.match(/^(.*?)\s+::\s+(.*)$/);
+  if (m) { item.name = m[1]; item.note = m[2]; }
+  m = item.name.match(/^(.*?)\s*--\s*(\d{4}(?:-\d{2}){0,2})$/);
+  if (m) { item.name = m[1]; item.done = m[2]; }
+  while ((m = item.name.match(/^(.*\S)\s+(?:#(\S+)|@(\d{4}(?:-\d{2})?))$/))) {
+    item.name = m[1];
+    if (m[2]) item.tag = m[2].replace(/-/g, ' ');
+    else item.plan = m[3];
+  }
+  return item;
+}
+
+function writeItem(item) {
+  let s = clean(item.name);
+  if (item.plan) s += `  @${item.plan}`;
+  if (clean(item.tag)) s += `  #${clean(item.tag).replace(/\s+/g, '-')}`;
+  if (item.done) s += `  -- ${item.done}`;
+  if (item.note && item.note.trim()) s += `  :: ${item.note.trim().replace(/\s+/g, ' ')}`;
+  return s;
+}
+
+// Keeps typed text from being read as part of the format.
+function clean(s) {
+  return (s || '').replace(/\s+/g, ' ').replace(/::/g, ':').replace(/--+/g, '-')
+    .replace(/^[\s>#]+/, '').trim();
+}
+
+const isBucket = (line) => line.trim().startsWith('>');
+const isItem = (line) => line.trim() && !/^[>#]/.test(line.trim());
+
+function parse(all) {
+  const buckets = [];
+  all.forEach((line) => {
+    if (isBucket(line)) {
+      buckets.push({ raw: line, name: line.trim().slice(1).trim(), items: [] });
+    } else if (isItem(line)) {
+      if (!buckets.length) buckets.push({ raw: '', name: 'The list', items: [] });
+      buckets[buckets.length - 1].items.push(parseItem(line));
+    }
+  });
+  return buckets;
+}
+
+/* ---------- dates ---------- */
+
+const pad = (n) => String(n).padStart(2, '0');
+
+function sayDate(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return [d, m && MONTHS[m - 1], y].filter(Boolean).join(' ');
+}
+
+function monthsAway(plan) {
+  const [y, m] = plan.split('-').map(Number);
+  const now = new Date();
+  return (y - now.getFullYear()) * 12 + (m - 1 - now.getMonth());
+}
+
+function sayAway(n) {
+  return n === 0 ? 'this month' : n === 1 ? 'next month' : `in ${n} months`;
+}
+
+/* ---------- drawing the page ---------- */
+
+function draw() {
+  const buckets = parse(lines);
+  const all = buckets.flatMap((b) => b.items);
+  const tags = [...new Set(all.map((i) => i.tag).filter(Boolean))];
+  if (filter && !tags.includes(filter)) filter = '';
+  const shown = (i) => !filter || i.tag === filter;
+  document.body.classList.toggle('owner', !!key);
+
+  const next = all
+    .filter((i) => !i.done && i.plan.length === 7 && monthsAway(i.plan) >= 0)
+    .sort((a, b) => a.plan.localeCompare(b.plan))[0];
+  $('#next').hidden = !next;
+  if (next) {
+    $('#next-name').textContent = next.name;
+    $('#next-when').textContent = `${sayDate(next.plan)}, ${sayAway(monthsAway(next.plan))}`;
+  }
+
+  $('#filters').innerHTML = ['', ...tags].map((t) =>
+    `<button type="button" data-filter="${esc(t)}" aria-pressed="${t === filter}">${esc(t || 'Everything')}</button>`).join('');
+
+  $('#buckets').innerHTML = buckets.map((b, n) => {
+    const items = b.items.filter((i) => !i.done && shown(i));
+    if (!items.length && (filter || !key)) return '';
+    return `<section class="band depth-${Math.min(n, 2)}"><div class="wrap">
+      <header><h2>${esc(b.name)}</h2>${key && b.raw
+        ? `<button type="button" class="link" data-bucket="${esc(b.raw)}">Rename<span class="sr"> ${esc(b.name)}</span></button>` : ''}</header>
+      <ul>${items.map(itemRow).join('') || '<li class="empty">Nothing here at the moment.</li>'}</ul>
+    </div></section>`;
+  }).join('');
+
+  const done = all.filter((i) => i.done && shown(i)).sort((a, b) => b.done.localeCompare(a.done));
+  $('#done').hidden = !done.length;
+  $('#done ul').innerHTML = done.map((i) => `<li>
+    ${box(i)}<div><time datetime="${esc(i.done)}">${esc(sayDate(i.done))}</time>
+    <span class="name">${esc(i.name)}</span>${i.note ? `<p>${esc(i.note)}</p>` : ''}</div>${editButton(i)}</li>`).join('');
+
+  $('#unlock').hidden = !!key;
+  $('#lock').hidden = !key;
+}
+
+function box(i) {
+  const cls = `box${i.done ? ' ticked' : ''}`;
+  return key
+    ? `<button type="button" class="${cls}" data-tick="${esc(i.raw)}" aria-label="${i.done ? 'Change when I did' : 'Tick off'} ${esc(i.name)}"></button>`
+    : `<span class="${cls}" aria-hidden="true"></span>`;
+}
+
+function editButton(i) {
+  return key ? `<button type="button" class="link" data-edit="${esc(i.raw)}">Edit<span class="sr"> ${esc(i.name)}</span></button>` : '';
+}
+
+function itemRow(i) {
+  const small = [i.plan && sayDate(i.plan), i.tag].filter(Boolean).map(esc).join(', ');
+  return `<li>${box(i)}<div><span class="name">${esc(i.name)}</span>${small ? ` <small>${small}</small>` : ''}</div>${editButton(i)}</li>`;
+}
+
+/* ---------- reading and saving ---------- */
+
+function readKey() {
+  try { return localStorage.getItem(KEY_NAME) || ''; } catch { return ''; }
+}
+
+function setKey(value) {
+  key = value;
+  try {
+    if (value) localStorage.setItem(KEY_NAME, value);
+    else localStorage.removeItem(KEY_NAME);
+  } catch { /* private browsing: the key lasts until the tab closes */ }
+}
+
+async function github(options = {}) {
+  const url = options.method ? API : `${API}?ref=${BRANCH}`;
+  const res = await fetch(url, {
+    ...options,
+    cache: 'no-store',
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${key}` },
+  });
+  if (res.ok) return res.json();
+  const error = new Error({
+    401: 'Your key has expired or been removed. Lock this device, then unlock it with a new key.',
+    403: 'This key isn’t allowed to change the list. Make a new one and check that festina-lente is selected.',
+    404: 'This key can’t see the list. Make a new one and check that festina-lente is selected.',
+  }[res.status] || 'GitHub didn’t accept that. Try again in a minute.');
+  error.status = res.status;
+  throw error;
+}
+
+async function readRemote() {
+  const file = await github();
+  const bytes = Uint8Array.from(atob(file.content.replace(/\s/g, '')), (c) => c.charCodeAt(0));
+  return { sha: file.sha, lines: new TextDecoder().decode(bytes).split(/\r?\n/) };
+}
+
+function encode(text) {
+  let s = '';
+  new TextEncoder().encode(text).forEach((b) => { s += String.fromCharCode(b); });
+  return btoa(s);
+}
+
+// Applies one change to the newest copy of the file, so edits made elsewhere survive.
+async function commit(change, message) {
+  for (let attempt = 0; ; attempt++) {
+    const remote = await readRemote();
+    const updated = change(remote.lines);
+    try {
+      await github({
+        method: 'PUT',
+        body: JSON.stringify({ message, branch: BRANCH, sha: remote.sha, content: encode(updated.join('\n')) }),
+      });
+      return { before: remote.lines, after: updated };
+    } catch (e) {
+      if (e.status !== 409 || attempt === 2) throw e;
+    }
+  }
+}
+
+let queue = Promise.resolve();
+
+function save(change, message, said) {
+  queue = queue.then(async () => {
+    const previous = lines;
+    try {
+      lines = change(lines);
+      draw();
+      tell('Saving…');
+      const { before, after } = await commit(change, message);
+      lines = after;
+      draw();
+      tell(said, () => save((now) => {
+        if (now.join('\n') !== after.join('\n')) throw new Error('The list has changed since, so that can’t be undone here.');
+        return before;
+      }, `Undo: ${message}`, 'Undone.'));
+    } catch (e) {
+      lines = previous;
+      draw();
+      tell(`Not saved. ${e instanceof TypeError ? 'Check your connection and try again.' : e.message}`);
+    }
+  });
+}
+
+function replaceLine(raw, make) {
+  return (all) => {
+    const at = all.indexOf(raw);
+    if (at < 0) throw new Error('That line was changed somewhere else. Reload the page to see the newest list.');
+    return make(all, at);
+  };
+}
+
+function swapLine(raw, item) {
+  return replaceLine(raw, (all, at) => all.with(at, writeItem(item)));
+}
+
+// Puts an item at the end of a bucket, adding the bucket if it is new.
+function insert(all, bucketName, line) {
+  const out = [...all];
+  let start = out.findIndex((l) => isBucket(l) && l.trim().slice(1).trim() === bucketName);
+  if (start < 0) {
+    while (out.length && !out[out.length - 1].trim()) out.pop();
+    out.push('', `> ${bucketName}`, line, '');
+    return out;
+  }
+  let end = start + 1;
+  while (end < out.length && !isBucket(out[end])) end++;
+  while (end > start + 1 && !out[end - 1].trim()) end--;
+  out.splice(end, 0, line);
+  return out;
+}
+
+let toastTimer;
+function tell(text, undo) {
+  const toast = $('#toast');
+  clearTimeout(toastTimer);
+  toast.replaceChildren(text);
+  if (undo) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Undo';
+    b.onclick = undo;
+    toast.append(b);
+  }
+  toast.classList.add('up');
+  if (text !== 'Saving…') toastTimer = setTimeout(() => toast.classList.remove('up'), 9000);
+}
+
+/* ---------- dialogs ---------- */
+
+function ask(title, body, buttons, onSubmit) {
+  const dialog = $('#dialog');
+  dialog.innerHTML = `<form method="dialog" novalidate><h2 id="dialog-title">${esc(title)}</h2>${body}
+    <p class="problem" role="alert"></p>
+    <footer>${buttons.map(([value, label, cls]) =>
+      `<button value="${value}" class="${cls || ''}" ${value === 'cancel' ? 'type="button"' : ''}>${label}</button>`).join('')}</footer></form>`;
+  const form = dialog.firstElementChild;
+  dialog.querySelector('[value=cancel]').onclick = () => dialog.close();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const problem = await onSubmit(new FormData(form), e.submitter ? e.submitter.value : 'ok');
+    if (problem) form.querySelector('.problem').textContent = problem;
+    else dialog.close();
+  };
+  dialog.showModal();
+  return form;
+}
+
+const option = (value, label, chosen) =>
+  `<option value="${esc(value)}"${String(value) === String(chosen) ? ' selected' : ''}>${esc(label)}</option>`;
+
+function dateFields(iso, { from, to, day }) {
+  const [y = '', m = '', d = ''] = iso.split('-');
+  const years = [];
+  for (let n = from; n <= to; n++) years.push(n);
+  if (y && !years.includes(Number(y))) years.push(Number(y));
+  return `<div class="date">
+    ${day ? `<label for="f-day">Day<select id="f-day" name="day">${option('', 'Not sure', d)}${Array.from({ length: 31 }, (_, n) => option(pad(n + 1), n + 1, d)).join('')}</select></label>` : ''}
+    <label for="f-month">Month<select id="f-month" name="month">${option('', day ? 'Not sure' : 'Any', m)}${MONTHS.map((n, k) => option(pad(k + 1), n, m)).join('')}</select></label>
+    <label for="f-year">Year<select id="f-year" name="year">${day ? '' : option('', 'No date', y)}${years.map((n) => option(n, n, y)).join('')}</select></label></div>`;
+}
+
+function readDate(data) {
+  const y = data.get('year');
+  const m = data.get('month');
+  const d = data.get('day');
+  if (!y) return '';
+  if (!m) return y;
+  if (!d) return `${y}-${m}`;
+  const last = new Date(Number(y), Number(m), 0).getDate();
+  return Number(d) > last ? null : `${y}-${m}-${d}`;
+}
+
+function tickDialog(raw) {
+  const item = parseItem(raw);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  ask(item.name, `<fieldset><legend>When did you do it?</legend>${dateFields(item.done || today, { from: 2000, to: now.getFullYear(), day: true })}</fieldset>
+    <label for="f-note">A line about it, if you like<input id="f-note" name="note" value="${esc(item.note)}" autocomplete="off"></label>`,
+  [['ok', item.done ? 'Save' : 'Tick it off', 'main'], ...(item.done ? [['undo', 'Not done yet']] : []), ['cancel', 'Cancel']],
+  (data, pressed) => {
+    if (pressed === 'undo') {
+      save(swapLine(raw, { ...item, done: '', note: '' }), `Untick: ${item.name}`, `${item.name} is back on the list.`);
+      return '';
+    }
+    const done = readDate(data);
+    if (!done) return 'That month doesn’t have that many days.';
+    if (done > today) return 'That date hasn’t happened yet.';
+    save(swapLine(raw, { ...item, done, note: data.get('note') }), `Done: ${item.name}`, `${item.name}, done.`);
+    return '';
+  });
+}
+
+function editDialog(raw) {
+  const item = raw ? parseItem(raw) : parseItem('');
+  const buckets = parse(lines);
+  const home = raw ? buckets.find((b) => b.items.some((i) => i.raw === raw)) : buckets[0];
+  const homeName = home ? home.name : '';
+  const tags = [...new Set(buckets.flatMap((b) => b.items.map((i) => i.tag)).filter(Boolean))];
+  const year = new Date().getFullYear();
+  const form = ask(raw ? 'Edit' : 'Add something', `
+    <label for="f-name">What<input id="f-name" name="name" value="${esc(item.name)}" autocomplete="off"></label>
+    <label for="f-bucket">Time of life<select id="f-bucket" name="bucket">${buckets.map((b) => option(b.name, b.name, homeName)).join('')}${option('+', 'New time of life…')}</select></label>
+    <label for="f-new" hidden>Name for the new one<input id="f-new" name="fresh" autocomplete="off"></label>
+    <label for="f-tag">Type<input id="f-tag" name="tag" list="tags" value="${esc(item.tag)}" autocomplete="off"><datalist id="tags">${tags.map((t) => option(t, t)).join('')}</datalist></label>
+    <fieldset><legend>Planned for</legend>${dateFields(item.plan, { from: year, to: year + 15 })}</fieldset>`,
+  [['ok', raw ? 'Save' : 'Add', 'main'], ...(raw ? [['delete', 'Delete']] : []), ['cancel', 'Cancel']],
+  (data, pressed) => {
+    if (pressed === 'delete') {
+      save(replaceLine(raw, (all, at) => all.toSpliced(at, 1)), `Remove: ${item.name}`, `${item.name} removed.`);
+      return '';
+    }
+    const name = clean(data.get('name'));
+    const bucket = data.get('bucket') === '+' ? clean(data.get('fresh')) : data.get('bucket');
+    if (!name) return 'Give it a name first.';
+    if (!bucket) return 'Name the new time of life.';
+    if (data.get('month') && !data.get('year')) return 'Pick a year to go with that month.';
+    const line = writeItem({ ...item, name, tag: data.get('tag'), plan: readDate(data) });
+    if (!raw) save((all) => insert(all, bucket, line), `Add: ${name}`, `${name} added.`);
+    else if (bucket === homeName) save(replaceLine(raw, (all, at) => all.with(at, line)), `Edit: ${name}`, 'Saved.');
+    else save(replaceLine(raw, (all, at) => insert(all.toSpliced(at, 1), bucket, line)), `Move: ${name} to ${bucket}`, `${name} moved to ${bucket}.`);
+    return '';
+  });
+  form.elements.bucket.onchange = (e) => {
+    const field = form.elements.fresh;
+    field.parentElement.hidden = e.target.value !== '+';
+    if (e.target.value === '+') field.focus();
+  };
+}
+
+function bucketDialog(raw) {
+  const all = parse(lines);
+  const at = all.findIndex((b) => b.raw === raw);
+  const { name, items } = all[at];
+  ask('Rename', `<label for="f-bucket-name">Time of life<input id="f-bucket-name" name="name" value="${esc(name)}" autocomplete="off"></label>`,
+    [['ok', 'Save', 'main'], ...(at > 0 ? [['up', 'Move up']] : []), ...(items.length ? [] : [['delete', 'Delete']]), ['cancel', 'Cancel']],
+    (data, pressed) => {
+      if (pressed === 'delete') {
+        save(replaceLine(raw, (ls, n) => {
+          const end = ls.findIndex((l, k) => k > n && isBucket(l));
+          if (ls.slice(n + 1, end < 0 ? undefined : end).some(isItem)) throw new Error('There’s something in there now.');
+          return ls.toSpliced(n, 1);
+        }), `Remove section: ${name}`, `${name} removed.`);
+        return '';
+      }
+      if (pressed === 'up') {
+        save(replaceLine(raw, (ls, n) => {
+          const above = ls.slice(0, n).findLastIndex(isBucket);
+          if (above < 0) return ls;
+          let end = ls.findIndex((l, k) => k > n && isBucket(l));
+          if (end < 0) end = ls.length;
+          const block = ls.slice(n, end);
+          if (block[block.length - 1].trim()) block.push('');
+          return [...ls.slice(0, above), ...block, ...ls.slice(above, n), ...ls.slice(end)];
+        }), `Move section up: ${name}`, `${name} moved up.`);
+        return '';
+      }
+      const fresh = clean(data.get('name'));
+      if (!fresh) return 'Give it a name first.';
+      if (fresh !== name && all.some((b) => b.name === fresh)) return 'There’s already one called that.';
+      save(replaceLine(raw, (ls, n) => ls.with(n, `> ${fresh}`)), `Rename section: ${name} to ${fresh}`, 'Renamed.');
+      return '';
+    });
+}
+
+function unlockDialog() {
+  ask('Edit this list', `<p>If you’re Josh, you need a key from GitHub, once for each device.</p>
+    <ol><li><a href="${esc(NEW_KEY_URL)}" target="_blank" rel="noopener">Open GitHub’s key page</a>. Most of it is filled in.</li>
+    <li>Under “Repository access”, choose “Only select repositories” and pick festina-lente.</li>
+    <li>Press “Generate token”, copy it, and paste it here.</li></ol>
+    <label for="f-key">Your key<input id="f-key" name="key" type="password" autocomplete="off" spellcheck="false"></label>
+    <p class="hint">It stays in this browser, can only change this one site, and lasts a year.</p>`,
+  [['ok', 'Unlock', 'main'], ['cancel', 'Cancel']],
+  async (data) => {
+    const value = data.get('key').trim();
+    if (!value.startsWith('github_pat_')) return 'That doesn’t look right. The key starts with github_pat_';
+    key = value;
+    try {
+      lines = (await readRemote()).lines;
+    } catch (e) {
+      key = '';
+      return e.status === 401 ? 'GitHub didn’t recognise that key. Check you copied all of it.'
+        : e instanceof TypeError ? 'Couldn’t reach GitHub. Check your connection.' : e.message;
+    }
+    setKey(value);
+    draw();
+    tell('Unlocked. You can tick and edit from here.');
+    return '';
+  });
+}
+
+/* ---------- start ---------- */
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.filter !== undefined) {
+    filter = b.dataset.filter;
+    draw();
+    [...document.querySelectorAll('[data-filter]')].find((x) => x.dataset.filter === filter).focus();
+  } else if (b.dataset.tick) tickDialog(b.dataset.tick);
+  else if (b.dataset.edit) editDialog(b.dataset.edit);
+  else if (b.dataset.bucket) bucketDialog(b.dataset.bucket);
+  else if (b.id === 'add') editDialog('');
+  else if (b.id === 'unlock') unlockDialog();
+  else if (b.id === 'lock') { setKey(''); draw(); tell('Locked. This device can only read the list now.'); }
+});
+
+async function start() {
+  let problem = '';
+  if (key) {
+    try {
+      lines = (await readRemote()).lines;
+      return draw();
+    } catch (e) {
+      problem = e.status ? e.message : '';
+    }
+  }
+  try {
+    const res = await fetch(`items.txt?v=${Date.now()}`);
+    if (!res.ok) throw new Error();
+    lines = (await res.text()).split(/\r?\n/);
+    draw();
+    if (problem) tell(problem);
+  } catch {
+    $('#buckets').innerHTML = '<p class="wrap">The list didn’t load. Try refreshing the page.</p>';
+  }
+}
+
+start();
