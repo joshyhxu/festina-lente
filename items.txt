@@ -77,11 +77,11 @@ Easter Island  #Travel
 Sydney Opera House  #Travel
 
 > Reverse bucket list
-Build a website  #Skills  -- 2026-12-26
+Build a website  #Skills  ^  -- 2026-12-26
 Learn how to drive  #Skills  ^  -- 2026-10-30  :: Passed first time
-Great North Run  #Experiences  -- 2026-09-13
+Great North Run  #Experiences  ^  -- 2026-09-13
 Edinburgh Fringe  #UK  ^  -- 2026-08-29
-See Lewis Capaldi live  #Experiences  -- 2026-08
+See Lewis Capaldi live  #Experiences  ^  -- 2026-08
 Surf  #Experiences  ^  -- 2026-07
 First conference presentation  #Career  ^  -- 2026-06  :: British Cardiovascular Society
 First half marathon  #Experiences  ^  -- 2026-05-31  :: Great Manchester Run, in under two hours
