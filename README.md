@@ -17,7 +17,7 @@ After that, on that device you can:
 - **tick a box** to say when you did it (a day, a month or just a year) and add a line about it
 - **Edit** an item to rename it, move it to another time of life, or plan a date
 - **Rename** a time of life, or move it up the page
-- **Add something**
+- **Add something**, or **Add something you've done** to the reverse bucket list
 - **Undo** the change you just made
 
 Visitors see the same page without any of those buttons. Each change is saved to `items.txt` and reaches visitors within a minute or two.
@@ -39,9 +39,11 @@ Climb Ben Nevis  #UK  -- 2026-08-15  :: Fog all the way up
 | `> 2027` | a time of life; the items under it belong to it |
 | `@2027-01` or `@2027` | when it's planned. The soonest month is shown at the top of the site |
 | `#Travel` | what type of thing it is; becomes a filter. Use `-` for a space |
-| `-- 2026-08-15` | when you did it. `2026-08` or `2026` also work |
+| `-- 2026-08-15` | when you did it. `2026-08` or `2026` also work, and so does `2022-08 to 2022-09` |
 | `:: a line` | a line about it, always last |
 | `# ...` at the start of a line | a note to yourself, never shown |
+
+Things you did that were never on the list go under `> Reverse bucket list`. The site shows them with everything you've ticked off, year by year.
 
 Only the name is needed. A mistake can't blank the page: the worst that happens is that something shows up in the wrong place.
 
